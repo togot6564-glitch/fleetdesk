@@ -194,7 +194,7 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, orderBy, query, updateDoc, where, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, updateDoc, where, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
@@ -225,6 +225,7 @@ onAuthStateChanged(auth, (user) => {
   } else {
     currentRentalId = null;
     currentRentalData = null;
+    dataMobil = []; dataPenyewa = []; dataTransaksi = []; dataReminder = [];
     document.getElementById('authPage').classList.remove('hidden');
     document.getElementById('appPage').classList.add('hidden');
   }
@@ -300,11 +301,7 @@ window.doDaftar = async function() {
 
 window.doLogout = async function() {
   if (!confirm('Yakin ingin keluar?')) return;
-  try {
-    await signOut(auth);
-  } catch (error) {
-    tampilkanNotif('❌ Gagal logout', 'error');
-  }
+  try { await signOut(auth); } catch (error) { tampilkanNotif('❌ Gagal logout', 'error'); }
 };
 
 function tampilkanNotifAuth(pesan, tipe) {
@@ -402,9 +399,10 @@ window.simpanMobil = async function() {
   const harga = document.getElementById('harga').value.trim();
   const status = document.getElementById('status').value;
   if (!plat || !merk || !tahun || !harga) { tampilkanNotif('❌ Semua field harus diisi!', 'error'); return; }
+  if (!currentRentalId) { tampilkanNotif('❌ Session error. Silakan login ulang.', 'error'); return; }
   try {
-    await addDoc(collection(db, 'armada'), { rentalId: currentRentalId, plat, merk, tahun: parseInt(tahun), harga: parseInt(harga), status, tanggalDibuat: new Date().toISOString() });
-    tampilkanNotif('✅ Mobil berhasil disimpan!', 'sukses');
+    const docRef = await addDoc(collection(db, 'armada'), { rentalId: currentRentalId, plat, merk, tahun: parseInt(tahun), harga: parseInt(harga), status, tanggalDibuat: new Date().toISOString() });
+    tampilkanNotif('✅ Mobil berhasil disimpan! ID: ' + docRef.id, 'sukses');
     document.getElementById('plat').value = ''; document.getElementById('merk').value = '';
     document.getElementById('tahun').value = ''; document.getElementById('harga').value = '';
   } catch (error) { tampilkanNotif('❌ Gagal: ' + error.message, 'error'); }
@@ -423,9 +421,10 @@ window.simpanPenyewa = async function() {
   const hp = document.getElementById('hp').value.trim();
   const alamat = document.getElementById('alamat').value.trim();
   if (!nama || !ktp || !sim || !hp) { tampilkanNotif('❌ Nama, KTP, SIM, HP wajib diisi!', 'error'); return; }
+  if (!currentRentalId) { tampilkanNotif('❌ Session error. Silakan login ulang.', 'error'); return; }
   try {
-    await addDoc(collection(db, 'penyewa'), { rentalId: currentRentalId, nama, ktp, sim, hp, alamat, tanggalDibuat: new Date().toISOString() });
-    tampilkanNotif('✅ Penyewa berhasil disimpan!', 'sukses');
+    const docRef = await addDoc(collection(db, 'penyewa'), { rentalId: currentRentalId, nama, ktp, sim, hp, alamat, tanggalDibuat: new Date().toISOString() });
+    tampilkanNotif('✅ Penyewa berhasil disimpan! ID: ' + docRef.id, 'sukses');
     document.getElementById('nama').value = ''; document.getElementById('ktp').value = '';
     document.getElementById('sim').value = ''; document.getElementById('hp').value = '';
     document.getElementById('alamat').value = '';
@@ -462,17 +461,18 @@ window.simpanTransaksi = async function() {
   if (!penyewaId) { tampilkanNotif('❌ Pilih penyewa dulu!', 'error'); return; }
   if (!tglMulai) { tampilkanNotif('❌ Pilih tanggal mulai sewa!', 'error'); return; }
   if (!durasi || durasi <= 0) { tampilkanNotif('❌ Isi durasi (minimal 1 hari)!', 'error'); return; }
+  if (!currentRentalId) { tampilkanNotif('❌ Session error. Silakan login ulang.', 'error'); return; }
   const mobil = dataMobil.find(m => m.id === mobilId);
   const penyewa = dataPenyewa.find(p => p.id === penyewaId);
   const total = mobil.harga * durasi;
   try {
-    await addDoc(collection(db, 'transaksi'), {
+    const docRef = await addDoc(collection(db, 'transaksi'), {
       rentalId: currentRentalId, mobilId, mobilPlat: mobil.plat, mobilMerk: mobil.merk, mobilHarga: mobil.harga,
       penyewaId, penyewaNama: penyewa.nama, penyewaHp: penyewa.hp,
       tanggalMulai: tglMulai, durasi, total, status,
       tanggalDibuat: new Date().toISOString()
     });
-    tampilkanNotif('✅ Transaksi berhasil disimpan!', 'sukses');
+    tampilkanNotif('✅ Transaksi berhasil disimpan! ID: ' + docRef.id, 'sukses');
     document.getElementById('pilihMobil').value = '';
     document.getElementById('pilihPenyewa').value = '';
     document.getElementById('durasi').value = '';
@@ -500,15 +500,16 @@ window.simpanReminder = async function() {
   const tanggal = document.getElementById('tglReminder').value;
   const catatan = document.getElementById('catatanReminder').value.trim();
   if (!judul || !tanggal) { tampilkanNotif('❌ Judul dan tanggal wajib diisi!', 'error'); return; }
+  if (!currentRentalId) { tampilkanNotif('❌ Session error. Silakan login ulang.', 'error'); return; }
   const mobil = dataMobil.find(m => m.id === mobilId);
   try {
-    await addDoc(collection(db, 'reminder'), {
+    const docRef = await addDoc(collection(db, 'reminder'), {
       rentalId: currentRentalId, jenis, judul, mobilId,
       mobilPlat: mobil ? mobil.plat : null, mobilMerk: mobil ? mobil.merk : null,
       tanggal, catatan, sudah: false,
       tanggalDibuat: new Date().toISOString()
     });
-    tampilkanNotif('✅ Reminder berhasil disimpan!', 'sukses');
+    tampilkanNotif('✅ Reminder berhasil disimpan! ID: ' + docRef.id, 'sukses');
     document.getElementById('judulReminder').value = '';
     document.getElementById('mobilReminder').value = '';
     document.getElementById('catatanReminder').value = '';
@@ -528,12 +529,15 @@ window.tandaiSelesai = async function(id) {
   } catch (error) { tampilkanNotif('❌ Gagal: ' + error.message, 'error'); }
 };
 
-onSnapshot(query(collection(db, 'armada'), where('rentalId', '==', currentRentalId || ''), orderBy('tanggalDibuat', 'desc')), (snapshot) => {
+// LISTENER ARMADA - TANPA orderBy (fix index issue)
+onSnapshot(query(collection(db, 'armada'), where('rentalId', '==', currentRentalId || '')), (snapshot) => {
   if (!currentRentalId) return;
   const daftar = document.getElementById('daftarMobil');
-  document.getElementById('jumlahMobil').textContent = snapshot.size;
   dataMobil = [];
   snapshot.forEach((docSnap) => { dataMobil.push({ id: docSnap.id, ...docSnap.data() }); });
+  // Sort di client-side (terbaru dulu)
+  dataMobil.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
+  document.getElementById('jumlahMobil').textContent = dataMobil.length;
   if (dataMobil.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada mobil.</div>'; }
   else {
     daftar.innerHTML = '';
@@ -548,12 +552,14 @@ onSnapshot(query(collection(db, 'armada'), where('rentalId', '==', currentRental
   updateDashboard();
 });
 
-onSnapshot(query(collection(db, 'penyewa'), where('rentalId', '==', currentRentalId || ''), orderBy('tanggalDibuat', 'desc')), (snapshot) => {
+// LISTENER PENYEWA - TANPA orderBy
+onSnapshot(query(collection(db, 'penyewa'), where('rentalId', '==', currentRentalId || '')), (snapshot) => {
   if (!currentRentalId) return;
   const daftar = document.getElementById('daftarPenyewa');
-  document.getElementById('jumlahPenyewa').textContent = snapshot.size;
   dataPenyewa = [];
   snapshot.forEach((docSnap) => { dataPenyewa.push({ id: docSnap.id, ...docSnap.data() }); });
+  dataPenyewa.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
+  document.getElementById('jumlahPenyewa').textContent = dataPenyewa.length;
   if (dataPenyewa.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada penyewa.</div>'; }
   else {
     daftar.innerHTML = '';
@@ -567,12 +573,14 @@ onSnapshot(query(collection(db, 'penyewa'), where('rentalId', '==', currentRenta
   updateDashboard();
 });
 
-onSnapshot(query(collection(db, 'transaksi'), where('rentalId', '==', currentRentalId || ''), orderBy('tanggalDibuat', 'desc')), (snapshot) => {
+// LISTENER TRANSAKSI - TANPA orderBy
+onSnapshot(query(collection(db, 'transaksi'), where('rentalId', '==', currentRentalId || '')), (snapshot) => {
   if (!currentRentalId) return;
   const daftar = document.getElementById('daftarTransaksi');
-  document.getElementById('jumlahTransaksi').textContent = snapshot.size;
   dataTransaksi = [];
   snapshot.forEach((docSnap) => { dataTransaksi.push({ id: docSnap.id, ...docSnap.data() }); });
+  dataTransaksi.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
+  document.getElementById('jumlahTransaksi').textContent = dataTransaksi.length;
   if (dataTransaksi.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada transaksi.</div>'; }
   else {
     daftar.innerHTML = '';
@@ -594,10 +602,12 @@ onSnapshot(query(collection(db, 'transaksi'), where('rentalId', '==', currentRen
   updateDashboard();
 });
 
-onSnapshot(query(collection(db, 'reminder'), where('rentalId', '==', currentRentalId || ''), orderBy('tanggal', 'asc')), (snapshot) => {
+// LISTENER REMINDER - TANPA orderBy
+onSnapshot(query(collection(db, 'reminder'), where('rentalId', '==', currentRentalId || '')), (snapshot) => {
   if (!currentRentalId) return;
   dataReminder = [];
   snapshot.forEach((docSnap) => { dataReminder.push({ id: docSnap.id, ...docSnap.data() }); });
+  dataReminder.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || ''));
   const daftarMendesak = document.getElementById('daftarMendesak');
   const daftarSemua = document.getElementById('daftarReminder');
   document.getElementById('jumlahReminder').textContent = dataReminder.length;
