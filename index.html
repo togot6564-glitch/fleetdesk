@@ -72,7 +72,6 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 </head>
 <body>
 
-<!-- LANDING / AUTH PAGE -->
 <div id="authPage" class="landing">
   <div class="landing-card">
     <h1>🚗 FleetDesk</h1>
@@ -97,7 +96,6 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
   </div>
 </div>
 
-<!-- MAIN APP -->
 <div id="appPage" class="hidden">
   <div class="container">
     <h1>🚗 FleetDesk</h1>
@@ -196,7 +194,7 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, orderBy, query, updateDoc, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, orderBy, query, updateDoc, where, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
@@ -237,6 +235,8 @@ function loadRentalData(uid) {
     if (docSnap.exists()) {
       currentRentalData = docSnap.data();
       document.getElementById('namaRentalDisplay').textContent = currentRentalData.nama || 'Rental';
+    } else {
+      document.getElementById('namaRentalDisplay').textContent = 'Rental';
     }
   });
 }
@@ -261,7 +261,6 @@ window.doLogin = async function() {
   if (!email || !password) { tampilkanNotifAuth('❌ Email dan password wajib diisi!', 'error'); return; }
   try {
     await signInWithEmailAndPassword(auth, email, password);
-    tampilkanNotifAuth('✅ Login berhasil!', 'sukses');
   } catch (error) {
     let msg = '❌ Gagal login';
     if (error.code === 'auth/user-not-found') msg = '❌ Email tidak terdaftar';
@@ -280,7 +279,7 @@ window.doDaftar = async function() {
   if (password.length < 6) { tampilkanNotifAuth('❌ Password minimal 6 karakter!', 'error'); return; }
   try {
     const userCred = await createUserWithEmailAndPassword(auth, email, password);
-    await addDoc(collection(db, 'rentals'), {
+    await setDoc(doc(db, 'rentals', userCred.user.uid), {
       uid: userCred.user.uid,
       nama, email, hp,
       paket: 'Free',
@@ -289,6 +288,7 @@ window.doDaftar = async function() {
     tampilkanNotifAuth('✅ Rental berhasil didaftarkan! Silakan login.', 'sukses');
     switchAuthTab('login');
     document.getElementById('loginEmail').value = email;
+    document.getElementById('loginPassword').value = '';
   } catch (error) {
     let msg = '❌ Gagal daftar';
     if (error.code === 'auth/email-already-in-use') msg = '❌ Email sudah terdaftar';
@@ -302,7 +302,6 @@ window.doLogout = async function() {
   if (!confirm('Yakin ingin keluar?')) return;
   try {
     await signOut(auth);
-    tampilkanNotif('✅ Berhasil keluar', 'sukses');
   } catch (error) {
     tampilkanNotif('❌ Gagal logout', 'error');
   }
