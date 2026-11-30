@@ -22,17 +22,19 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 .btn { width: 100%; padding: 12px; background: #1e40af; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
 .btn-danger { background: #dc2626; }
 .btn-success { background: #16a34a; }
+.btn-warning { background: #f59e0b; }
 .btn-small { padding: 8px 12px; font-size: 12px; width: auto; margin-top: 8px; margin-right: 5px; }
 .nav { display: flex; gap: 6px; margin-bottom: 15px; overflow-x: auto; }
 .nav button { flex: 1; padding: 10px 8px; background: white; border: 2px solid #1e40af; color: #1e40af; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; min-width: 80px; position: relative; }
 .nav button.active { background: #1e40af; color: white; }
 .badge { position: absolute; top: -5px; right: -5px; background: #dc2626; color: white; border-radius: 10px; padding: 2px 6px; font-size: 10px; font-weight: bold; }
-.user-bar { background: white; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+.user-bar { background: white; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); flex-wrap: wrap; gap: 8px; }
 .user-bar strong { color: #1e40af; }
+.user-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-.mobil-card, .penyewa-card, .transaksi-card, .reminder-card { background: white; border-radius: 10px; padding: 15px; margin-bottom: 10px; border-left: 4px solid #1e40af; }
-.mobil-card h3, .penyewa-card h3, .transaksi-card h3, .reminder-card h3 { color: #1e40af; margin-bottom: 8px; }
-.mobil-card p, .penyewa-card p, .transaksi-card p, .reminder-card p { font-size: 13px; color: #555; margin-bottom: 4px; }
+.mobil-card, .penyewa-card, .transaksi-card, .reminder-card, .rental-card { background: white; border-radius: 10px; padding: 15px; margin-bottom: 10px; border-left: 4px solid #1e40af; }
+.mobil-card h3, .penyewa-card h3, .transaksi-card h3, .reminder-card h3, .rental-card h3 { color: #1e40af; margin-bottom: 8px; }
+.mobil-card p, .penyewa-card p, .transaksi-card p, .reminder-card p, .rental-card p { font-size: 13px; color: #555; margin-bottom: 4px; }
 .status { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; margin-top: 5px; }
 .status-tersedia { background: #dcfce7; color: #166534; }
 .status-disewa { background: #fef3c7; color: #92400e; }
@@ -44,6 +46,9 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 .status-segera { background: #fef3c7; color: #92400e; }
 .status-aman { background: #dcfce7; color: #166534; }
 .status-sudah { background: #e5e7eb; color: #6b7280; text-decoration: line-through; }
+.status-free { background: #e0e7ff; color: #3730a3; }
+.status-pro { background: #fef3c7; color: #92400e; }
+.status-premium { background: #f3e8ff; color: #6b21a8; }
 .notif { padding: 12px; border-radius: 6px; margin-bottom: 15px; display: none; font-size: 14px; }
 .notif-sukses { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
 .notif-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
@@ -57,6 +62,8 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 .stat-card.orange { border-top-color: #f59e0b; }
 .stat-card.blue { border-top-color: #2563eb; }
 .stat-card.purple { border-top-color: #7c3aed; }
+.stat-card.red { border-top-color: #dc2626; }
+.stat-card.gold { border-top-color: #fbbf24; }
 .stat-number { font-size: 28px; font-weight: bold; color: #1e40af; margin: 5px 0; }
 .stat-label { font-size: 12px; color: #666; }
 .stat-sub { font-size: 11px; color: #999; margin-top: 3px; }
@@ -64,10 +71,14 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 .income-label { font-size: 13px; opacity: 0.9; }
 .income-value { font-size: 26px; font-weight: bold; margin-top: 5px; }
 .income-sub { font-size: 12px; opacity: 0.8; margin-top: 5px; }
+.admin-income-box { background: linear-gradient(135deg, #7c3aed, #a855f7); color: white; padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 15px; }
 .alert-box { background: #fee2e2; border-left: 4px solid #dc2626; padding: 12px; border-radius: 6px; margin-bottom: 10px; }
 .alert-box h4 { color: #991b1b; margin-bottom: 5px; font-size: 14px; }
 .alert-box p { font-size: 12px; color: #7f1d1d; }
 .hidden { display: none !important; }
+.rental-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
+.rental-stats div { font-size: 11px; color: #666; }
+.rental-stats strong { color: #1e40af; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -100,10 +111,13 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
   <div class="container">
     <h1>🚗 FleetDesk</h1>
     <div class="user-bar">
-      <div>👤 <strong id="namaRentalDisplay">-</strong></div>
+      <div class="user-bar-left">
+        <span>👤 <strong id="namaRentalDisplay">-</strong></span>
+        <button id="btnSuperAdmin" class="btn btn-small btn-warning hidden" onclick="showSection('superadmin')">👑 Super Admin</button>
+      </div>
       <button class="btn btn-small btn-danger" onclick="doLogout()">🚪 Keluar</button>
     </div>
-    <div class="nav">
+    <div class="nav" id="mainNav">
       <button id="btnDashboard" class="active" onclick="showSection('dashboard')">📊 Dashboard</button>
       <button id="btnArmada" onclick="showSection('armada')">🚗 Armada</button>
       <button id="btnPenyewa" onclick="showSection('penyewa')">👤 Penyewa</button>
@@ -112,6 +126,7 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
     </div>
     <div id="notif" class="notif"></div>
 
+    <!-- DASHBOARD RENTAL -->
     <div id="section-dashboard" class="section active">
       <div class="income-box">
         <div class="income-label">💰 Pendapatan Bulan Ini</div>
@@ -136,6 +151,26 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
       </div>
     </div>
 
+    <!-- SUPER ADMIN DASHBOARD -->
+    <div id="section-superadmin" class="section">
+      <div class="admin-income-box">
+        <div class="income-label">👑 Dashboard Super Admin</div>
+        <div class="income-value" id="adminTotalRental">0 Rental</div>
+        <div class="income-sub" id="adminTotalPendapatan">Total Pendapatan: Rp 0</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card gold"><div class="stat-label">🏢 Total Rental</div><div class="stat-number" id="adminStatRental">0</div><div class="stat-sub">terdaftar</div></div>
+        <div class="stat-card green"><div class="stat-label">🚗 Total Mobil</div><div class="stat-number" id="adminStatMobil">0</div><div class="stat-sub">semua rental</div></div>
+        <div class="stat-card blue"><div class="stat-label">👤 Total Penyewa</div><div class="stat-number" id="adminStatPenyewa">0</div><div class="stat-sub">semua rental</div></div>
+        <div class="stat-card purple"><div class="stat-label">📋 Total Transaksi</div><div class="stat-number" id="adminStatTransaksi">0</div><div class="stat-sub">semua rental</div></div>
+      </div>
+      <div class="card">
+        <h2>🏢 Daftar Semua Rental</h2>
+        <div id="daftarRental"></div>
+      </div>
+    </div>
+
+    <!-- ARMADA -->
     <div id="section-armada" class="section">
       <div class="card">
         <h2>Tambah Mobil Baru</h2>
@@ -149,6 +184,7 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
       <div class="card"><h2>Daftar Armada (<span id="jumlahMobil">0</span>)</h2><div id="daftarMobil"></div></div>
     </div>
 
+    <!-- PENYEWA -->
     <div id="section-penyewa" class="section">
       <div class="card">
         <h2>Tambah Penyewa Baru</h2>
@@ -162,6 +198,7 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
       <div class="card"><h2>Daftar Penyewa (<span id="jumlahPenyewa">0</span>)</h2><div id="daftarPenyewa"></div></div>
     </div>
 
+    <!-- TRANSAKSI -->
     <div id="section-transaksi" class="section">
       <div class="card">
         <h2>Buat Transaksi Sewa</h2>
@@ -176,6 +213,7 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
       <div class="card"><h2>Daftar Transaksi (<span id="jumlahTransaksi">0</span>)</h2><div id="daftarTransaksi"></div></div>
     </div>
 
+    <!-- REMINDER -->
     <div id="section-reminder" class="section">
       <div class="card">
         <h2>Tambah Reminder Baru</h2>
@@ -194,7 +232,7 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, updateDoc, where, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, updateDoc, where, setDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
@@ -209,48 +247,48 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
+// ⚠️ GANTI EMAIL INI DENGAN EMAIL SUPER ADMIN BAPAK!
+const SUPER_ADMIN_EMAIL = 'art@mail.com';
+
 let currentRentalId = null;
 let currentRentalData = null;
+let isSuperAdmin = false;
 let dataMobil = [];
 let dataPenyewa = [];
 let dataTransaksi = [];
 let dataReminder = [];
+let allRentals = [];
 
-// Unsubscribe functions untuk cleanup listener
-let unsubRental = null;
-let unsubArmada = null;
-let unsubPenyewa = null;
-let unsubTransaksi = null;
-let unsubReminder = null;
+let unsubRental = null, unsubArmada = null, unsubPenyewa = null, unsubTransaksi = null, unsubReminder = null, unsubAllRentals = null;
 
-// Cleanup semua listener
 function cleanupListeners() {
   if (unsubRental) unsubRental();
   if (unsubArmada) unsubArmada();
   if (unsubPenyewa) unsubPenyewa();
   if (unsubTransaksi) unsubTransaksi();
   if (unsubReminder) unsubReminder();
-  unsubRental = unsubArmada = unsubPenyewa = unsubTransaksi = unsubReminder = null;
+  if (unsubAllRentals) unsubAllRentals();
+  unsubRental = unsubArmada = unsubPenyewa = unsubTransaksi = unsubReminder = unsubAllRentals = null;
 }
 
-// Setup listeners SETELAH login (currentRentalId sudah ada)
 function setupListeners() {
   if (!currentRentalId) return;
-  
-  // Cleanup dulu kalau ada listener lama
   cleanupListeners();
   
-  // Listener rentals (nama rental)
   unsubRental = onSnapshot(doc(db, 'rentals', currentRentalId), (docSnap) => {
     if (docSnap.exists()) {
       currentRentalData = docSnap.data();
       document.getElementById('namaRentalDisplay').textContent = currentRentalData.nama || 'Rental';
+      // Cek super admin
+      isSuperAdmin = (currentRentalData.email === SUPER_ADMIN_EMAIL);
+      document.getElementById('btnSuperAdmin').classList.toggle('hidden', !isSuperAdmin);
     } else {
       document.getElementById('namaRentalDisplay').textContent = 'Rental';
+      isSuperAdmin = false;
+      document.getElementById('btnSuperAdmin').classList.add('hidden');
     }
   });
   
-  // Listener armada
   unsubArmada = onSnapshot(query(collection(db, 'armada'), where('rentalId', '==', currentRentalId)), (snapshot) => {
     dataMobil = [];
     snapshot.forEach((docSnap) => { dataMobil.push({ id: docSnap.id, ...docSnap.data() }); });
@@ -261,7 +299,6 @@ function setupListeners() {
     updateDashboard();
   });
   
-  // Listener penyewa
   unsubPenyewa = onSnapshot(query(collection(db, 'penyewa'), where('rentalId', '==', currentRentalId)), (snapshot) => {
     dataPenyewa = [];
     snapshot.forEach((docSnap) => { dataPenyewa.push({ id: docSnap.id, ...docSnap.data() }); });
@@ -271,7 +308,6 @@ function setupListeners() {
     updateDashboard();
   });
   
-  // Listener transaksi
   unsubTransaksi = onSnapshot(query(collection(db, 'transaksi'), where('rentalId', '==', currentRentalId)), (snapshot) => {
     dataTransaksi = [];
     snapshot.forEach((docSnap) => { dataTransaksi.push({ id: docSnap.id, ...docSnap.data() }); });
@@ -280,7 +316,6 @@ function setupListeners() {
     updateDashboard();
   });
   
-  // Listener reminder
   unsubReminder = onSnapshot(query(collection(db, 'reminder'), where('rentalId', '==', currentRentalId)), (snapshot) => {
     dataReminder = [];
     snapshot.forEach((docSnap) => { dataReminder.push({ id: docSnap.id, ...docSnap.data() }); });
@@ -288,24 +323,104 @@ function setupListeners() {
     renderReminder();
     updateDashboard();
   });
+  
+  // Listener untuk Super Admin - ambil SEMUA rental
+  unsubAllRentals = onSnapshot(collection(db, 'rentals'), async (snapshot) => {
+    allRentals = [];
+    snapshot.forEach((docSnap) => { allRentals.push({ id: docSnap.id, ...docSnap.data() }); });
+    if (isSuperAdmin) {
+      await renderSuperAdmin();
+    }
+  });
 }
 
-// AUTH STATE LISTENER
 onAuthStateChanged(auth, (user) => {
   if (user) {
     currentRentalId = user.uid;
-    setupListeners(); // Setup listener SETELAH login
+    setupListeners();
     document.getElementById('authPage').classList.add('hidden');
     document.getElementById('appPage').classList.remove('hidden');
   } else {
     currentRentalId = null;
     currentRentalData = null;
-    dataMobil = []; dataPenyewa = []; dataTransaksi = []; dataReminder = [];
-    cleanupListeners(); // Cleanup listener saat logout
+    isSuperAdmin = false;
+    dataMobil = []; dataPenyewa = []; dataTransaksi = []; dataReminder = []; allRentals = [];
+    cleanupListeners();
     document.getElementById('authPage').classList.remove('hidden');
     document.getElementById('appPage').classList.add('hidden');
   }
 });
+
+// SUPER ADMIN RENDER
+async function renderSuperAdmin() {
+  document.getElementById('adminStatRental').textContent = allRentals.length;
+  document.getElementById('adminTotalRental').textContent = allRentals.length + ' Rental';
+  
+  let totalMobil = 0, totalPenyewa = 0, totalTransaksi = 0, totalPendapatan = 0;
+  const rentalStats = {};
+  
+  // Hitung statistik per rental
+  for (const rental of allRentals) {
+    rentalStats[rental.id] = { mobil: 0, penyewa: 0, transaksi: 0, pendapatan: 0 };
+    try {
+      const mSnap = await getDocs(query(collection(db, 'armada'), where('rentalId', '==', rental.id)));
+      rentalStats[rental.id].mobil = mSnap.size;
+      totalMobil += mSnap.size;
+      
+      const pSnap = await getDocs(query(collection(db, 'penyewa'), where('rentalId', '==', rental.id)));
+      rentalStats[rental.id].penyewa = pSnap.size;
+      totalPenyewa += pSnap.size;
+      
+      const tSnap = await getDocs(query(collection(db, 'transaksi'), where('rentalId', '==', rental.id)));
+      rentalStats[rental.id].transaksi = tSnap.size;
+      totalTransaksi += tSnap.size;
+      
+      // Hitung pendapatan bulan ini
+      const bulanIni = new Date().getMonth();
+      const tahunIni = new Date().getFullYear();
+      tSnap.forEach((tDoc) => {
+        const t = tDoc.data();
+        if ((t.status === 'Aktif' || t.status === 'Selesai')) {
+          const tgl = new Date(t.tanggalMulai);
+          if (tgl.getMonth() === bulanIni && tgl.getFullYear() === tahunIni) {
+            rentalStats[rental.id].pendapatan += (t.total || 0);
+          }
+        }
+      });
+      totalPendapatan += rentalStats[rental.id].pendapatan;
+    } catch (e) { console.error('Error stats rental', rental.id, e); }
+  }
+  
+  document.getElementById('adminStatMobil').textContent = totalMobil;
+  document.getElementById('adminStatPenyewa').textContent = totalPenyewa;
+  document.getElementById('adminStatTransaksi').textContent = totalTransaksi;
+  document.getElementById('adminTotalPendapatan').textContent = 'Total Pendapatan: ' + formatRupiah(totalPendapatan);
+  
+  const daftar = document.getElementById('daftarRental');
+  if (allRentals.length === 0) {
+    daftar.innerHTML = '<div class="empty">Belum ada rental terdaftar.</div>';
+    return;
+  }
+  daftar.innerHTML = '';
+  allRentals.forEach((r) => {
+    const stats = rentalStats[r.id] || { mobil: 0, penyewa: 0, transaksi: 0, pendapatan: 0 };
+    const card = document.createElement('div');
+    card.className = 'rental-card';
+    const paketClass = 'status-' + (r.paket || 'free').toLowerCase();
+    card.innerHTML = '<h3>🏢 ' + (r.nama || 'Tanpa Nama') + '</h3>' +
+      '<p>📧 ' + (r.email || '-') + '</p>' +
+      '<p>📱 ' + (r.hp || '-') + '</p>' +
+      '<p>📅 Daftar: ' + formatTanggal(r.tanggalDaftar) + '</p>' +
+      '<span class="status ' + paketClass + '">' + (r.paket || 'Free') + '</span>' +
+      '<div class="rental-stats">' +
+        '<div>🚗 Mobil: <strong>' + stats.mobil + '</strong></div>' +
+        '<div>👤 Penyewa: <strong>' + stats.penyewa + '</strong></div>' +
+        '<div>📋 Transaksi: <strong>' + stats.transaksi + '</strong></div>' +
+        '<div>💰 Pendapatan: <strong>' + formatRupiah(stats.pendapatan) + '</strong></div>' +
+      '</div>';
+    daftar.appendChild(card);
+  });
+}
 
 // RENDER FUNCTIONS
 function renderArmada() {
@@ -371,7 +486,6 @@ function renderReminder() {
   }
 }
 
-// AUTH FUNCTIONS
 window.switchAuthTab = function(tab) {
   if (tab === 'login') {
     document.getElementById('tabLogin').classList.add('active');
@@ -446,7 +560,8 @@ window.showSection = function(name) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
   document.getElementById('section-' + name).classList.add('active');
-  document.getElementById('btn' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  const btn = document.getElementById('btn' + name.charAt(0).toUpperCase() + name.slice(1));
+  if (btn) btn.classList.add('active');
 };
 
 function tampilkanNotif(pesan, tipe) {
