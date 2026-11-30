@@ -22,7 +22,7 @@ input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radiu
 .btn { width: 100%; padding: 12px; background: #1e40af; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
 .btn-danger { background: #dc2626; }
 .btn-success { background: #16a34a; }
-.btn-small { padding: 8px 12px; font-size: 12px; width: auto; margin-top: 8px; margin-right: 5px; } 
+.btn-small { padding: 8px 12px; font-size: 12px; width: auto; margin-top: 8px; margin-right: 5px; }
 .nav { display: flex; gap: 6px; margin-bottom: 15px; overflow-x: auto; }
 .nav button { flex: 1; padding: 10px 8px; background: white; border: 2px solid #1e40af; color: #1e40af; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; min-width: 80px; position: relative; }
 .nav button.active { background: #1e40af; color: white; }
@@ -216,23 +216,32 @@ let dataPenyewa = [];
 let dataTransaksi = [];
 let dataReminder = [];
 
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    currentRentalId = user.uid;
-    loadRentalData(user.uid);
-    document.getElementById('authPage').classList.add('hidden');
-    document.getElementById('appPage').classList.remove('hidden');
-  } else {
-    currentRentalId = null;
-    currentRentalData = null;
-    dataMobil = []; dataPenyewa = []; dataTransaksi = []; dataReminder = [];
-    document.getElementById('authPage').classList.remove('hidden');
-    document.getElementById('appPage').classList.add('hidden');
-  }
-});
+// Unsubscribe functions untuk cleanup listener
+let unsubRental = null;
+let unsubArmada = null;
+let unsubPenyewa = null;
+let unsubTransaksi = null;
+let unsubReminder = null;
 
-function loadRentalData(uid) {
-  onSnapshot(doc(db, 'rentals', uid), (docSnap) => {
+// Cleanup semua listener
+function cleanupListeners() {
+  if (unsubRental) unsubRental();
+  if (unsubArmada) unsubArmada();
+  if (unsubPenyewa) unsubPenyewa();
+  if (unsubTransaksi) unsubTransaksi();
+  if (unsubReminder) unsubReminder();
+  unsubRental = unsubArmada = unsubPenyewa = unsubTransaksi = unsubReminder = null;
+}
+
+// Setup listeners SETELAH login (currentRentalId sudah ada)
+function setupListeners() {
+  if (!currentRentalId) return;
+  
+  // Cleanup dulu kalau ada listener lama
+  cleanupListeners();
+  
+  // Listener rentals (nama rental)
+  unsubRental = onSnapshot(doc(db, 'rentals', currentRentalId), (docSnap) => {
     if (docSnap.exists()) {
       currentRentalData = docSnap.data();
       document.getElementById('namaRentalDisplay').textContent = currentRentalData.nama || 'Rental';
@@ -240,8 +249,129 @@ function loadRentalData(uid) {
       document.getElementById('namaRentalDisplay').textContent = 'Rental';
     }
   });
+  
+  // Listener armada
+  unsubArmada = onSnapshot(query(collection(db, 'armada'), where('rentalId', '==', currentRentalId)), (snapshot) => {
+    dataMobil = [];
+    snapshot.forEach((docSnap) => { dataMobil.push({ id: docSnap.id, ...docSnap.data() }); });
+    dataMobil.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
+    renderArmada();
+    updateDropdownMobil();
+    updateDropdownReminderMobil();
+    updateDashboard();
+  });
+  
+  // Listener penyewa
+  unsubPenyewa = onSnapshot(query(collection(db, 'penyewa'), where('rentalId', '==', currentRentalId)), (snapshot) => {
+    dataPenyewa = [];
+    snapshot.forEach((docSnap) => { dataPenyewa.push({ id: docSnap.id, ...docSnap.data() }); });
+    dataPenyewa.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
+    renderPenyewa();
+    updateDropdownPenyewa();
+    updateDashboard();
+  });
+  
+  // Listener transaksi
+  unsubTransaksi = onSnapshot(query(collection(db, 'transaksi'), where('rentalId', '==', currentRentalId)), (snapshot) => {
+    dataTransaksi = [];
+    snapshot.forEach((docSnap) => { dataTransaksi.push({ id: docSnap.id, ...docSnap.data() }); });
+    dataTransaksi.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
+    renderTransaksi();
+    updateDashboard();
+  });
+  
+  // Listener reminder
+  unsubReminder = onSnapshot(query(collection(db, 'reminder'), where('rentalId', '==', currentRentalId)), (snapshot) => {
+    dataReminder = [];
+    snapshot.forEach((docSnap) => { dataReminder.push({ id: docSnap.id, ...docSnap.data() }); });
+    dataReminder.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || ''));
+    renderReminder();
+    updateDashboard();
+  });
 }
 
+// AUTH STATE LISTENER
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentRentalId = user.uid;
+    setupListeners(); // Setup listener SETELAH login
+    document.getElementById('authPage').classList.add('hidden');
+    document.getElementById('appPage').classList.remove('hidden');
+  } else {
+    currentRentalId = null;
+    currentRentalData = null;
+    dataMobil = []; dataPenyewa = []; dataTransaksi = []; dataReminder = [];
+    cleanupListeners(); // Cleanup listener saat logout
+    document.getElementById('authPage').classList.remove('hidden');
+    document.getElementById('appPage').classList.add('hidden');
+  }
+});
+
+// RENDER FUNCTIONS
+function renderArmada() {
+  const daftar = document.getElementById('daftarMobil');
+  document.getElementById('jumlahMobil').textContent = dataMobil.length;
+  if (dataMobil.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada mobil.</div>'; return; }
+  daftar.innerHTML = '';
+  dataMobil.forEach((data) => {
+    const card = document.createElement('div'); card.className = 'mobil-card';
+    card.innerHTML = '<h3>' + data.merk + '</h3><p>Plat: <strong>' + data.plat + '</strong></p><p>Tahun: ' + data.tahun + '</p><p>Harga: ' + formatRupiah(data.harga) + '/hari</p><span class="status status-' + data.status.toLowerCase() + '">' + data.status + '</span><br><button class="btn btn-small btn-danger" onclick="hapusMobil(\'' + data.id + '\')">🗑️ Hapus</button>';
+    daftar.appendChild(card);
+  });
+}
+
+function renderPenyewa() {
+  const daftar = document.getElementById('daftarPenyewa');
+  document.getElementById('jumlahPenyewa').textContent = dataPenyewa.length;
+  if (dataPenyewa.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada penyewa.</div>'; return; }
+  daftar.innerHTML = '';
+  dataPenyewa.forEach((data) => {
+    const card = document.createElement('div'); card.className = 'penyewa-card';
+    card.innerHTML = '<h3>👤 ' + data.nama + '</h3><p>NIK: ' + data.ktp + '</p><p>SIM: ' + data.sim + '</p><p>HP: ' + data.hp + '</p><p>Alamat: ' + (data.alamat || '-') + '</p><button class="btn btn-small btn-danger" onclick="hapusPenyewa(\'' + data.id + '\')">🗑️ Hapus</button>';
+    daftar.appendChild(card);
+  });
+}
+
+function renderTransaksi() {
+  const daftar = document.getElementById('daftarTransaksi');
+  document.getElementById('jumlahTransaksi').textContent = dataTransaksi.length;
+  if (dataTransaksi.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada transaksi.</div>'; return; }
+  daftar.innerHTML = '';
+  dataTransaksi.forEach((data) => {
+    const card = document.createElement('div'); card.className = 'transaksi-card';
+    const statusClass = 'status-' + data.status.toLowerCase();
+    card.innerHTML = '<h3>📋 ' + data.mobilMerk + ' (' + data.mobilPlat + ')</h3>' +
+      '<p>Penyewa: <strong>' + data.penyewaNama + '</strong></p>' +
+      '<p>HP: ' + data.penyewaHp + '</p>' +
+      '<p>Mulai: ' + data.tanggalMulai + ' (' + data.durasi + ' hari)</p>' +
+      '<p>Total: <strong>' + formatRupiah(data.total) + '</strong></p>' +
+      '<span class="status ' + statusClass + '">' + data.status + '</span><br>' +
+      '<button class="btn btn-small btn-success" onclick="ubahStatus(\'' + data.id + '\',\'Aktif\')">▶️ Aktifkan</button>' +
+      '<button class="btn btn-small btn-success" onclick="ubahStatus(\'' + data.id + '\',\'Selesai\')">✅ Selesai</button>' +
+      '<button class="btn btn-small btn-danger" onclick="hapusTransaksi(\'' + data.id + '\')">🗑️ Hapus</button>';
+    daftar.appendChild(card);
+  });
+}
+
+function renderReminder() {
+  const daftarMendesak = document.getElementById('daftarMendesak');
+  const daftarSemua = document.getElementById('daftarReminder');
+  document.getElementById('jumlahReminder').textContent = dataReminder.length;
+  const mendesak = dataReminder.filter(r => { const hl = hitungHariLagi(r.tanggal); return !r.sudah && hl <= 7; });
+  document.getElementById('jumlahMendesak').textContent = mendesak.length;
+  if (mendesak.length === 0) { daftarMendesak.innerHTML = '<div class="empty">Tidak ada reminder mendesak. 🎉</div>'; }
+  else {
+    daftarMendesak.innerHTML = '';
+    mendesak.forEach((r) => { renderReminderCard(r, daftarMendesak); });
+  }
+  if (dataReminder.length === 0) { daftarSemua.innerHTML = '<div class="empty">Belum ada reminder. Tambahkan reminder pertama!</div>'; }
+  else {
+    daftarSemua.innerHTML = '';
+    dataReminder.forEach((r) => { renderReminderCard(r, daftarSemua); });
+  }
+}
+
+// AUTH FUNCTIONS
 window.switchAuthTab = function(tab) {
   if (tab === 'login') {
     document.getElementById('tabLogin').classList.add('active');
@@ -528,103 +658,6 @@ window.tandaiSelesai = async function(id) {
     tampilkanNotif('✅ Reminder ditandai selesai!', 'sukses');
   } catch (error) { tampilkanNotif('❌ Gagal: ' + error.message, 'error'); }
 };
-
-// LISTENER ARMADA - TANPA orderBy (fix index issue)
-onSnapshot(query(collection(db, 'armada'), where('rentalId', '==', currentRentalId || '')), (snapshot) => {
-  if (!currentRentalId) return;
-  const daftar = document.getElementById('daftarMobil');
-  dataMobil = [];
-  snapshot.forEach((docSnap) => { dataMobil.push({ id: docSnap.id, ...docSnap.data() }); });
-  // Sort di client-side (terbaru dulu)
-  dataMobil.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
-  document.getElementById('jumlahMobil').textContent = dataMobil.length;
-  if (dataMobil.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada mobil.</div>'; }
-  else {
-    daftar.innerHTML = '';
-    dataMobil.forEach((data) => {
-      const card = document.createElement('div'); card.className = 'mobil-card';
-      card.innerHTML = '<h3>' + data.merk + '</h3><p>Plat: <strong>' + data.plat + '</strong></p><p>Tahun: ' + data.tahun + '</p><p>Harga: ' + formatRupiah(data.harga) + '/hari</p><span class="status status-' + data.status.toLowerCase() + '">' + data.status + '</span><br><button class="btn btn-small btn-danger" onclick="hapusMobil(\'' + data.id + '\')">🗑️ Hapus</button>';
-      daftar.appendChild(card);
-    });
-  }
-  updateDropdownMobil();
-  updateDropdownReminderMobil();
-  updateDashboard();
-});
-
-// LISTENER PENYEWA - TANPA orderBy
-onSnapshot(query(collection(db, 'penyewa'), where('rentalId', '==', currentRentalId || '')), (snapshot) => {
-  if (!currentRentalId) return;
-  const daftar = document.getElementById('daftarPenyewa');
-  dataPenyewa = [];
-  snapshot.forEach((docSnap) => { dataPenyewa.push({ id: docSnap.id, ...docSnap.data() }); });
-  dataPenyewa.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
-  document.getElementById('jumlahPenyewa').textContent = dataPenyewa.length;
-  if (dataPenyewa.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada penyewa.</div>'; }
-  else {
-    daftar.innerHTML = '';
-    dataPenyewa.forEach((data) => {
-      const card = document.createElement('div'); card.className = 'penyewa-card';
-      card.innerHTML = '<h3>👤 ' + data.nama + '</h3><p>NIK: ' + data.ktp + '</p><p>SIM: ' + data.sim + '</p><p>HP: ' + data.hp + '</p><p>Alamat: ' + (data.alamat || '-') + '</p><button class="btn btn-small btn-danger" onclick="hapusPenyewa(\'' + data.id + '\')">🗑️ Hapus</button>';
-      daftar.appendChild(card);
-    });
-  }
-  updateDropdownPenyewa();
-  updateDashboard();
-});
-
-// LISTENER TRANSAKSI - TANPA orderBy
-onSnapshot(query(collection(db, 'transaksi'), where('rentalId', '==', currentRentalId || '')), (snapshot) => {
-  if (!currentRentalId) return;
-  const daftar = document.getElementById('daftarTransaksi');
-  dataTransaksi = [];
-  snapshot.forEach((docSnap) => { dataTransaksi.push({ id: docSnap.id, ...docSnap.data() }); });
-  dataTransaksi.sort((a, b) => (b.tanggalDibuat || '').localeCompare(a.tanggalDibuat || ''));
-  document.getElementById('jumlahTransaksi').textContent = dataTransaksi.length;
-  if (dataTransaksi.length === 0) { daftar.innerHTML = '<div class="empty">Belum ada transaksi.</div>'; }
-  else {
-    daftar.innerHTML = '';
-    dataTransaksi.forEach((data) => {
-      const card = document.createElement('div'); card.className = 'transaksi-card';
-      const statusClass = 'status-' + data.status.toLowerCase();
-      card.innerHTML = '<h3>📋 ' + data.mobilMerk + ' (' + data.mobilPlat + ')</h3>' +
-        '<p>Penyewa: <strong>' + data.penyewaNama + '</strong></p>' +
-        '<p>HP: ' + data.penyewaHp + '</p>' +
-        '<p>Mulai: ' + data.tanggalMulai + ' (' + data.durasi + ' hari)</p>' +
-        '<p>Total: <strong>' + formatRupiah(data.total) + '</strong></p>' +
-        '<span class="status ' + statusClass + '">' + data.status + '</span><br>' +
-        '<button class="btn btn-small btn-success" onclick="ubahStatus(\'' + data.id + '\',\'Aktif\')">▶️ Aktifkan</button>' +
-        '<button class="btn btn-small btn-success" onclick="ubahStatus(\'' + data.id + '\',\'Selesai\')">✅ Selesai</button>' +
-        '<button class="btn btn-small btn-danger" onclick="hapusTransaksi(\'' + data.id + '\')">🗑️ Hapus</button>';
-      daftar.appendChild(card);
-    });
-  }
-  updateDashboard();
-});
-
-// LISTENER REMINDER - TANPA orderBy
-onSnapshot(query(collection(db, 'reminder'), where('rentalId', '==', currentRentalId || '')), (snapshot) => {
-  if (!currentRentalId) return;
-  dataReminder = [];
-  snapshot.forEach((docSnap) => { dataReminder.push({ id: docSnap.id, ...docSnap.data() }); });
-  dataReminder.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || ''));
-  const daftarMendesak = document.getElementById('daftarMendesak');
-  const daftarSemua = document.getElementById('daftarReminder');
-  document.getElementById('jumlahReminder').textContent = dataReminder.length;
-  const mendesak = dataReminder.filter(r => { const hl = hitungHariLagi(r.tanggal); return !r.sudah && hl <= 7; });
-  document.getElementById('jumlahMendesak').textContent = mendesak.length;
-  if (mendesak.length === 0) { daftarMendesak.innerHTML = '<div class="empty">Tidak ada reminder mendesak. 🎉</div>'; }
-  else {
-    daftarMendesak.innerHTML = '';
-    mendesak.forEach((r) => { renderReminderCard(r, daftarMendesak); });
-  }
-  if (dataReminder.length === 0) { daftarSemua.innerHTML = '<div class="empty">Belum ada reminder. Tambahkan reminder pertama!</div>'; }
-  else {
-    daftarSemua.innerHTML = '';
-    dataReminder.forEach((r) => { renderReminderCard(r, daftarSemua); });
-  }
-  updateDashboard();
-});
 
 function renderReminderCard(r, container) {
   const hl = hitungHariLagi(r.tanggal);
